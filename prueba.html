@@ -90,6 +90,7 @@ button:disabled{opacity:.55}
 <img id="foto" alt="" hidden><img id="sil" alt="" hidden>
 <div id="num"></div><div id="cola"></div><div id="aviso" hidden></div><div id="txt" hidden></div>
 <button id="tomar" aria-label="Tomar foto" hidden>&#128247;</button>
+<input type="file" id="nativa" accept="image/*" capture="environment" hidden>
 <div id="revisar" hidden><button class="ok" id="usar"></button><button id="repetir"></button></div>
 <div id="limpia" hidden><div class="caja"><div class="franja"></div><div class="cuerpo">
   <div style="font-size:54px">⚠️</div><h2 id="lTit"></h2><p id="lTxt"></p><div class="fuerte" id="lFuerte"></div>
@@ -106,12 +107,16 @@ const FOTO={max:1280,q:.72}, MINI={max:240,q:.6};
 const T={
 es:{otro:'English',sub:'Cámara de la inspección',tit:'Fotos de la inspección',prueba:'Modo de prueba: las fotos no se guardan.',driver:'Driver',van:'Van',tipo:'Sección',
  listas:(n,t)=>n+' de '+t+' fotos listas',empezar:'Tomar fotos',seguir:'Seguir con las fotos',usar:'Usar',igual:'Usar igual',repetir:'Repetir',gira:'Gira el teléfono en horizontal para tomar esta foto',
- sinCam:'No se pudo abrir la cámara. Permite el acceso a la cámara y vuelve a intentar.',subiendo:n=>'Subiendo '+n+' foto(s)…',fallaron:n=>n+' foto(s) no se han subido. Revisa la señal.',reintentar:'Reintentar',
+ sinCam:'No se pudo abrir la cámara aquí.',planB:'📷 Usar la cámara del teléfono',
+ camErr:{NotAllowedError:'Se negó el permiso de la cámara. Toca el candado junto a la dirección → Permisos → Cámara → Permitir, y vuelve a cargar la página.',
+  NotReadableError:'Otra app está usando la cámara. Ciérrala y vuelve a intentar.',NotFoundError:'No se encontró la cámara del teléfono.',
+  SIN_API:'Este navegador no deja usar la cámara. Abre el link en Chrome (Android) o Safari (iPhone).'},
+ vieja:'Esa foto no es de este momento. Tómala ahora con la cámara.',subiendo:n=>'Subiendo '+n+' foto(s)…',fallaron:n=>n+' foto(s) no se han subido. Revisa la señal.',reintentar:'Reintentar',
  todas:'✅ Las fotos quedaron guardadas',volverTxt:'Vuelve a DVIC Fotos para terminar y enviar la inspección.',volver:'Volver a DVIC Fotos',cerrar:'Ya puedes cerrar esta pestaña y volver a DVIC Fotos.',
  espera:'Espera a que terminen de subir antes de volver.',cambiar:'¿Quieres repetir alguna?',fin:'Prueba terminada',cargando:'Cargando…',otra:'Volver a intentar',
  limpiaTit:'Limpieza interna de la cabina',limpiaTxt:'Antes de tomar la foto, revisa que la cabina esté limpia: sin basura, objetos sueltos ni líquidos derramados.',
  limpiaFuerte:'La limpieza de la cabina es obligatoria. Si no se cumple, se tomarán medidas disciplinarias.',lee:s=>'Lee el aviso… '+s,entendido:'Entendido, tomar foto',
- fallas:{oscura:'La foto salió muy oscura. Busca más luz.',contraluz:'La foto salió muy clara. Evita el sol de frente.',borrosa:'La foto se ve borrosa. Sostén firme el teléfono.'},
+ fallas:{oscura:'La foto salió muy oscura. Busca más luz.',contraluz:'La foto salió muy clara. Evita el sol de frente.',borrosa:'La foto se ve borrosa. Sostén firme el teléfono.',vertical:'Toma esta foto con el teléfono en horizontal.'},
  err:{NO_EXISTE:'Este enlace no es válido. Ábrelo otra vez desde DVIC Fotos.',VENCIDA:'Este enlace venció. Ábrelo otra vez desde DVIC Fotos.',COMPLETADA:'Esta inspección ya se envió.',RED:'No se pudo conectar. Revisa la señal y vuelve a intentar.'},
  titulos:{frente:'Frente',lado_pasajero:'Lado pasajero completo',atras:'Atrás',lado_conductor:'Lado conductor completo',cabina:'Cabina',carga:'Área de carga'},
  pasos:{frente:'Desde afuera, de frente y centrado. Faros y placa visibles.',lado_pasajero:'Todo el lado del pasajero, de punta a punta, con las dos llantas.',
@@ -119,12 +124,16 @@ es:{otro:'English',sub:'Cámara de la inspección',tit:'Fotos de la inspección'
   cabina:'Desde la puerta del conductor: tablero, volante, asiento y piso.',carga:'Desde la puerta trasera o lateral: estantes, piso y paredes.'}},
 en:{otro:'Español',sub:'Inspection camera',tit:'Inspection photos',prueba:'Test mode: photos are not saved.',driver:'Driver',van:'Van',tipo:'Section',
  listas:(n,t)=>n+' of '+t+' photos done',empezar:'Take photos',seguir:'Continue with the photos',usar:'Use',igual:'Use anyway',repetir:'Retake',gira:'Turn your phone sideways to take this photo',
- sinCam:'Could not open the camera. Allow camera access and try again.',subiendo:n=>'Uploading '+n+' photo(s)…',fallaron:n=>n+' photo(s) not uploaded yet. Check your signal.',reintentar:'Try again',
+ sinCam:'Could not open the camera here.',planB:'📷 Use the phone camera',
+ camErr:{NotAllowedError:'Camera permission was denied. Tap the lock next to the address → Permissions → Camera → Allow, then reload the page.',
+  NotReadableError:'Another app is using the camera. Close it and try again.',NotFoundError:'The phone camera was not found.',
+  SIN_API:'This browser does not allow the camera. Open the link in Chrome (Android) or Safari (iPhone).'},
+ vieja:'That photo is not from right now. Take it now with the camera.',subiendo:n=>'Uploading '+n+' photo(s)…',fallaron:n=>n+' photo(s) not uploaded yet. Check your signal.',reintentar:'Try again',
  todas:'✅ Your photos were saved',volverTxt:'Go back to DVIC Fotos to finish and submit the inspection.',volver:'Back to DVIC Fotos',cerrar:'You can close this tab now and go back to DVIC Fotos.',
  espera:'Wait until the uploads finish before going back.',cambiar:'Want to retake one?',fin:'Test finished',cargando:'Loading…',otra:'Try again',
  limpiaTit:'Cab cleaning',limpiaTxt:'Before taking the photo, make sure the cab is clean: no trash, loose items or spilled liquids.',
  limpiaFuerte:'Cab cleaning is mandatory. If it is not done, disciplinary action will be taken.',lee:s=>'Read the notice… '+s,entendido:'Got it, take photo',
- fallas:{oscura:'The photo is too dark. Find more light.',contraluz:'The photo is too bright. Avoid shooting against the sun.',borrosa:'The photo looks blurry. Hold the phone still.'},
+ fallas:{oscura:'The photo is too dark. Find more light.',contraluz:'The photo is too bright. Avoid shooting against the sun.',borrosa:'The photo looks blurry. Hold the phone still.',vertical:'Take this photo with the phone sideways.'},
  err:{NO_EXISTE:'This link is not valid. Open it again from DVIC Fotos.',VENCIDA:'This link expired. Open it again from DVIC Fotos.',COMPLETADA:'This inspection was already submitted.',RED:'Could not connect. Check your signal and try again.'},
  titulos:{frente:'Front',lado_pasajero:'Full passenger side',atras:'Back',lado_conductor:'Full driver side',cabina:'Cab',carga:'Cargo area'},
  pasos:{frente:'From outside, facing the front, centered. Headlights and plate visible.',lado_pasajero:'The whole passenger side, end to end, with both tires.',
@@ -197,18 +206,45 @@ function camara(si){
   }
 }
 function apagarCamara(){ const s=$('v').srcObject; if(s){ s.getTracks().forEach(x=>x.stop()); $('v').srcObject=null; } }
+// Primero con buena resolución; si el teléfono no la acepta, con lo más simple
 async function abrirCamara(){
+  nativa=false; $('v').hidden=false;
   if(!$('v').srcObject){
-    $('v').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ const e=new Error('SIN_API'); e.name='SIN_API'; throw e; }
+    const pruebas=[{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},{facingMode:{ideal:'environment'}},true];
+    let ultimo=null;
+    for(const video of pruebas){
+      try{ $('v').srcObject=await navigator.mediaDevices.getUserMedia({video,audio:false}); ultimo=null; break; }
+      catch(e){ ultimo=e; if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')) break; }
+    }
+    if(ultimo) throw ultimo;
   }
-  await $('v').play(); camara(true); paso();
+  try{ await $('v').play(); }catch(_){}
+  camara(true); paso();
 }
+// Plan B: la cámara propia del teléfono (capture = solo cámara, no galería), con la silueta de guía
+let nativa=false;
+function abrirNativa(){
+  apagarCamara(); nativa=true; $('v').hidden=true; err=''; camara(true); paso();
+}
+$('nativa').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value='';
+  if(!f) return;
+  if(f.lastModified&&Math.abs(Date.now()-f.lastModified)>5*60000){ $('aviso').textContent=t.vieja; $('aviso').hidden=false; return; }
+  let img;
+  try{ img=await createImageBitmap(f,{imageOrientation:'from-image'}); }
+  catch(_){ img=await new Promise((ok,mal)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=mal; im.src=URL.createObjectURL(f); }); }
+  revisarToma(lienzo(img,FOTO.max));
+  const p=PASOS[i];
+  if(!falla&&p.ext&&toma.height>toma.width){ falla='vertical'; rechazos++; $('aviso').textContent=t.fallas.vertical; $('aviso').hidden=false;
+    $('usar').hidden=rechazos<CALIDAD.intentos; $('usar').textContent=t.igual; }
+};
 function paso(){
   const p=PASOS[i];
   $('sil').src=SIL[p.id]||''; $('sil').hidden=!SIL[p.id];
   $('num').textContent=(i+1)+' | '+PASOS.length;
   $('txt').textContent=t.pasos[p.id]||p.label; $('txt').hidden=false;
-  document.body.classList.toggle('horiz',!!p.ext);          // vistas de afuera: en horizontal
+  document.body.classList.toggle('horiz',!!p.ext&&!nativa);  // vistas de afuera: en horizontal
   $('foto').hidden=true; $('revisar').hidden=true; $('aviso').hidden=true; $('tomar').hidden=false; $('repetir').textContent=t.repetir;
   if(p.id==='cabina') avisoLimpieza();
 }
@@ -253,13 +289,17 @@ function sellar(origen,titulo,hora){
   return c.toDataURL('image/jpeg',FOTO.q).split(',')[1];
 }
 $('tomar').onclick=()=>{
+  if(nativa){ $('aviso').hidden=true; return $('nativa').click(); }
   const v=$('v'); if(!v.videoWidth) return;
-  const g=lienzo(v,FOTO.max),url=g.toDataURL('image/jpeg',FOTO.q); toma=g; tomaHora=new Date();
+  revisarToma(lienzo(v,FOTO.max));
+};
+function revisarToma(g){
+  const url=g.toDataURL('image/jpeg',FOTO.q); toma=g; tomaHora=new Date();
   falla=calidad(lienzo(g,640)); if(falla) rechazos++;
   $('foto').src=url; $('foto').hidden=false; $('sil').hidden=true; $('tomar').hidden=true; $('revisar').hidden=false; $('txt').hidden=true;
   $('aviso').textContent=t.fallas[falla]||''; $('aviso').hidden=!falla;
   $('usar').hidden=!!falla&&rechazos<CALIDAD.intentos; $('usar').textContent=falla?t.igual:t.usar;
-};
+}
 $('repetir').onclick=()=>paso();
 $('usar').onclick=()=>{
   if($('revisar').hidden) return;
@@ -280,12 +320,15 @@ $('usar').onclick=()=>{
 
 async function empezar(id){
   if(ocupado) return;
-  err=''; pantalla();
+  ultimoId=id||'';
+  err=''; camErr='';                 // la pantalla completa se pide en el siguiente toque, ya con el permiso dado
   if(id){ i=PASOS.findIndex(p=>p.id===id); soloUna=true; }
   else { i=0; soloUna=false; if(prueba&&vista==='fin') hechos=[]; if(!falta()) return terminarFotos(); }
+  if(nativa) return abrirNativa();
   try{ await abrirCamara(); }
-  catch(e){ camara(false); err='CAM'; pintar(); }
+  catch(e){ camara(false); err='CAM'; camErr=(e&&e.name)||'Error'; pintar(); }
 }
+let camErr='', ultimoId='';
 function volver(){
   try{ window.close(); }catch(_){}
   setTimeout(()=>{ vista='cerrar'; pintar(); },400);
@@ -312,12 +355,15 @@ function pintar(){
     h+=`<div class="card"><p class="muted" style="margin:0 0 8px">${t.cambiar}</p><div class="lista">`+
       PASOS.map(p=>`<div><span>${hechos.includes(p.id)?'✅':'⬜'} ${esc(t.titulos[p.id]||p.label)}</span><button data-p="${p.id}" ${listo||!pend.length?'':'disabled'}>${t.repetir}</button></div>`).join('')+'</div></div>';
   }
-  h+=`<p id="err">${err==='CAM'?t.sinCam:err?esc(texto(err)):''}</p>`;
+  if(err==='CAM') h+=`<div class="card"><p id="err">${t.sinCam} ${esc(t.camErr[camErr]||'')}</p>`+
+    `<p class="muted" style="margin:6px 0 12px">(${esc(camErr)})</p><button class="ok big" id="planB">${t.planB}</button></div>`;
+  else h+=`<p id="err">${err?esc(texto(err)):''}</p>`;
   $('cont').innerHTML=h;
   $('idioma').onclick=()=>{ L=L==='es'?'en':'es'; t=T[L]; try{ localStorage.setItem('dvic_cam_idioma',L); }catch(_){} pintar(); estadoCola(); };
   if($('otra')) $('otra').onclick=cargar;
   if($('ir')) $('ir').onclick=()=>empezar();
   if($('re')) $('re').onclick=reintentar;
+  if($('planB')) $('planB').onclick=()=>{ nativa=true; empezar(ultimoId); };
   if($('volver')) $('volver').onclick=volver;
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>empezar(b.dataset.p));
 }
