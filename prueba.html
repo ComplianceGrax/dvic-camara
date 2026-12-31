@@ -91,7 +91,7 @@ button:disabled{opacity:.55}
 <img id="foto" alt="" hidden><img id="sil" alt="" hidden>
 <div id="num"></div><div id="cola"></div><div id="aviso" hidden></div><div id="txt" hidden></div>
 <button id="tomar" aria-label="Tomar foto" hidden>&#128247;</button>
-<input type="file" id="nativa" accept="image/*" capture="environment" hidden>
+
 <div id="revisar" hidden><button class="ok" id="usar"></button><button id="repetir"></button></div>
 <div id="limpia" hidden><div class="caja"><div class="franja"></div><div class="cuerpo">
   <div style="font-size:54px">⚠️</div><h2 id="lTit"></h2><p id="lTxt"></p><div class="fuerte" id="lFuerte"></div>
@@ -212,7 +212,7 @@ function camara(si){
 function apagarCamara(){ const s=$('v').srcObject; if(s){ s.getTracks().forEach(x=>x.stop()); $('v').srcObject=null; } }
 // Primero con buena resolución; si el teléfono no la acepta, con lo más simple
 async function abrirCamara(){
-  nativa=false; $('v').hidden=false;
+  $('v').hidden=false;
   if(!$('v').srcObject){
     if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ const e=new Error('SIN_API'); e.name='SIN_API'; throw e; }
     const pruebas=[{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},{facingMode:{ideal:'environment'}},true];
@@ -226,29 +226,12 @@ async function abrirCamara(){
   try{ await $('v').play(); }catch(_){}
   camara(true); paso();
 }
-// Plan B: la cámara propia del teléfono (capture = solo cámara, no galería), con la silueta de guía
-let nativa=false;
-function abrirNativa(){
-  apagarCamara(); nativa=true; $('v').hidden=true; err=''; camara(true); paso();
-}
-$('nativa').onchange=async e=>{
-  const f=e.target.files&&e.target.files[0]; e.target.value='';
-  if(!f) return;
-  if(f.lastModified&&Math.abs(Date.now()-f.lastModified)>5*60000){ $('aviso').textContent=t.vieja; $('aviso').hidden=false; return; }
-  let img;
-  try{ img=await createImageBitmap(f,{imageOrientation:'from-image'}); }
-  catch(_){ img=await new Promise((ok,mal)=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=mal; im.src=URL.createObjectURL(f); }); }
-  revisarToma(lienzo(img,FOTO.max));
-  const p=PASOS[i];
-  if(!falla&&p.ext&&toma.height>toma.width){ falla='vertical'; rechazos++; $('aviso').textContent=t.fallas.vertical; $('aviso').hidden=false;
-    $('usar').hidden=rechazos<CALIDAD.intentos; $('usar').textContent=t.igual; }
-};
 function paso(){
   const p=PASOS[i];
   $('sil').src=SIL[p.id]||''; $('sil').hidden=!SIL[p.id];
   $('num').textContent=(i+1)+' | '+PASOS.length;
   $('txt').textContent=t.pasos[p.id]||p.label; $('txt').hidden=false;
-  document.body.classList.toggle('horiz',!!p.ext&&!nativa);  // vistas de afuera: en horizontal
+  document.body.classList.toggle('horiz',!!p.ext);  // vistas de afuera: en horizontal
   $('foto').hidden=true; $('revisar').hidden=true; $('aviso').hidden=true; $('tomar').hidden=false; $('repetir').textContent=t.repetir;
   if(p.id==='cabina') avisoLimpieza();
 }
@@ -293,7 +276,6 @@ function sellar(origen,titulo,hora){
   return c.toDataURL('image/jpeg',FOTO.q).split(',')[1];
 }
 $('tomar').onclick=()=>{
-  if(nativa){ $('aviso').hidden=true; return $('nativa').click(); }
   const v=$('v'); if(!v.videoWidth) return;
   revisarToma(lienzo(v,FOTO.max));
 };
@@ -339,7 +321,6 @@ async function empezar(id){
   err=''; camErr='';                 // la pantalla completa se pide en el siguiente toque, ya con el permiso dado
   if(id){ i=PASOS.findIndex(p=>p.id===id); soloUna=true; }
   else { i=0; soloUna=false; if(prueba&&vista==='fin') hechos=[]; if(!falta()) return terminarFotos(); }
-  if(nativa) return abrirNativa();
   try{ await abrirCamara(); }
   catch(e){ camara(false); err='CAM'; camErr=(e&&e.name)||'Error'; pintar(); }
 }
@@ -371,14 +352,14 @@ function pintar(){
       PASOS.filter(p=>!solo||p.id===solo).map(p=>`<div><span>${hechos.includes(p.id)?'✅':'⬜'} ${esc(t.titulos[p.id]||p.label)}</span><button data-p="${p.id}" ${listo||!pend.length?'':'disabled'}>${t.repetir}</button></div>`).join('')+'</div></div>';
   }
   if(err==='CAM') h+=`<div class="card"><p id="err">${t.sinCam} ${esc(t.camErr[camErr]||'')}</p>`+
-    `<p class="muted" style="margin:6px 0 12px">(${esc(camErr)})</p><button class="ok big" id="planB">${t.planB}</button></div>`;
+    `<p class="muted" style="margin:6px 0 12px">(${esc(camErr)})</p><button class="ok big" id="planB">${t.otra}</button></div>`;
   else h+=`<p id="err">${err?esc(texto(err)):''}</p>`;
   $('cont').innerHTML=h;
   $('idioma').onclick=()=>{ L=L==='es'?'en':'es'; t=T[L]; try{ localStorage.setItem('dvic_cam_idioma',L); }catch(_){} pintar(); estadoCola(); };
   if($('otra')) $('otra').onclick=cargar;
   if($('ir')) $('ir').onclick=()=>empezar(solo||undefined);
   if($('re')) $('re').onclick=reintentar;
-  if($('planB')) $('planB').onclick=()=>{ nativa=true; empezar(ultimoId); };
+  if($('planB')) $('planB').onclick=()=>empezar(ultimoId);
   if($('volver')) $('volver').onclick=volver;
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>empezar(b.dataset.p));
 }
