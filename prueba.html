@@ -354,6 +354,12 @@ function pintar(){
   if(err==='CAM') h+=`<div class="card"><p id="err">${t.sinCam} ${esc(t.camErr[camErr]||'')}</p>`+
     `<p class="muted" style="margin:6px 0 12px">(${esc(camErr)})</p><button class="ok big" id="planB">${t.otra}</button></div>`;
   else h+=`<p id="err">${err?esc(texto(err)):''}</p>`;
+  if(solo&&vista!=='fatal'){
+    // Desde la app: sin tarjetas ni botones; solo la cámara de esa foto
+    h=`<button id="idioma" hidden></button>`;
+    if(vista==='final'||vista==='cerrar'||vista==='fin') h+=pend.length?`<p class="muted">${t.subiendo(pend.length)}</p>`:fallidas.length?`<button class="ok big" id="re">${t.reintentar}</button>`:`<div class="okbox">✅ ${t.volverTxt}</div>`;
+    else if(err==='CAM') h+=`<p id="err">${esc(t.camErr[camErr]||t.sinCam)}</p>`;
+  }
   $('cont').innerHTML=h;
   $('idioma').onclick=()=>{ L=L==='es'?'en':'es'; t=T[L]; try{ localStorage.setItem('dvic_cam_idioma',L); }catch(_){} pintar(); estadoCola(); };
   if($('otra')) $('otra').onclick=cargar;
@@ -363,6 +369,8 @@ function pintar(){
   if($('volver')) $('volver').onclick=volver;
   document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>empezar(b.dataset.p));
 }
+// Si el teléfono no dejó abrir la cámara, cualquier toque la vuelve a abrir
+document.addEventListener('click',()=>{ if(solo&&err==='CAM'&&!document.body.classList.contains('cam')) empezar(solo); });
 async function cargar(){
   vista='carga'; err=''; fatal=''; pintar();
   if(prueba){ D.tipo=Q.get('s')||'PRE-TRIP'; D.driver=Q.get('d')||''; D.van=Q.get('v')||''; vista='inicio'; }
