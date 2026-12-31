@@ -1093,7 +1093,8 @@ async function camAbrir(id){
       Object.assign(cam, { token:r.token, clave:claveEnvio(), vence:r.vence, url:r.url });
       ls.set('dvic_cam', { token:cam.token, clave:cam.clave, vence:cam.vence, url:cam.url });
     }
-    const url = cam.url + (cam.url.indexOf('?') < 0 ? '?' : '&') + 'p=' + encodeURIComponent(id);
+    const ya = state.slots.filter(s => s.id !== id && state.photos[s.id]).map(s => s.id).join(',');   // la cámara sigue con las que faltan
+    const url = cam.url + (cam.url.indexOf('?') < 0 ? '?' : '&') + 'p=' + encodeURIComponent(id) + '&h=' + encodeURIComponent(ya);
     if (w && !w.closed) { w.location.href = url; camMsg(''); }
     else camMsg(`<a href="${esc(url)}" target="_blank" rel="noopener">👉 Toca aquí para abrir la cámara</a>`, true);
     camVigilar();
