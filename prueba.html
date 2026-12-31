@@ -198,18 +198,17 @@ window.addEventListener('beforeunload',e=>{ if(pend.length||fallidas.length){ e.
 function pantalla(){
   const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;
   if(!f||document.fullscreenElement||document.webkitFullscreenElement) return;
-  try{ Promise.resolve(f.call(e,{navigationUI:'hide'})).catch(()=>{}); }catch(_){}
+  try{ Promise.resolve(f.call(e,{navigationUI:'hide'})).then(()=>setTimeout(girar,150)).catch(()=>{}); }catch(_){}
 }
 const enPantalla=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 // El teléfono solo deja poner pantalla completa con un toque: el primer toque la pone (y no toma la foto todavía)
-document.addEventListener('pointerdown',e=>{
+// En el teléfono el toque cuenta al levantar el dedo (click), no al apoyarlo: ahí se pide la pantalla completa
+document.addEventListener('click',e=>{
   if(!document.body.classList.contains('cam')||enPantalla()) return;
   pantalla();
-  if(e.target&&e.target.closest&&e.target.closest('#tomar,#usar,#repetir')){ e.preventDefault(); e.stopPropagation(); tragar=true; }
+  if(e.target&&e.target.closest&&e.target.closest('#tomar,#usar,#repetir')){ e.preventDefault(); e.stopPropagation(); }
 },true);
-let tragar=false;
-document.addEventListener('click',e=>{ if(tragar){ tragar=false; e.preventDefault(); e.stopPropagation(); } },true);
-document.addEventListener('fullscreenchange',()=>{ $('toque').hidden=enPantalla()||!document.body.classList.contains('cam'); girar(); });
+['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{ $('toque').hidden=enPantalla()||!document.body.classList.contains('cam'); girar(); }));
 // En pantalla completa el teléfono se gira solo: horizontal para las de afuera
 function girar(){
   const o=screen.orientation; if(!o||!o.lock||!enPantalla()) return;
