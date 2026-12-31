@@ -142,8 +142,10 @@ en:{otro:'Español',sub:'Inspection camera',tit:'Inspection photos',prueba:'Test
   cabina:'From the driver door: dashboard, steering wheel, seat and floor.',carga:'From the back or side door: shelves, floor and walls.'}}
 };
 const $=id=>document.getElementById(id);
-const token=new URLSearchParams(location.search).get('i')||'';
+const Q=new URLSearchParams(location.search);
+const token=Q.get('i')||'';
 const prueba=true;
+const solo=Q.get('p')||'';             // la app manda el lado que tocó: se toma solo esa foto
 const idiomaGuardado=(()=>{ try{ return localStorage.getItem('dvic_cam_idioma'); }catch(_){ return null; } })();
 let L=idiomaGuardado==='en'?'en':'es', t=T[L];          // español, salvo que el driver haya elegido English
 let PASOS=PASOS_PRUEBA, i=0, hechos=[], falla='', rechazos=0, toma=null, tomaHora=null, b64='';
@@ -185,6 +187,7 @@ async function bombear(){
   }
   subiendo=false;
   if(fatal){ vista='fatal'; camara(false); pintar(); }
+  else if(solo&&vista==='final'&&!fallidas.length) volver();   // ya subió: vuelve sola a la app
 }
 function reintentar(){ pend.push(...fallidas); fallidas=[]; estadoCola(); bombear(); }
 window.addEventListener('beforeunload',e=>{ if(pend.length||fallidas.length){ e.preventDefault(); e.returnValue=''; } });
@@ -311,6 +314,17 @@ $('usar').onclick=()=>{
     pend=pend.filter(x=>x.paso!==p.id);                    // si la repitió antes de subir, vale la última
     pend.push({paso:p.id,b64:sellar(toma,t.titulos[p.id]||p.label,tomaHora),mini,flags:falla?[falla]:[],t:tomaHora.getTime()});
     estadoCola(); bombear();
+  } else if(solo){
+    // prueba: le pasa la foto a la app de prueba (misma página web), no se guarda en ningún lado
+    try{
+      const g=JSON.parse(localStorage.getItem('dvic_cam_prueba')||'{}');
+      const c=document.createElement('canvas'); const b=new Image();
+      b.onload=()=>{ const k=480/Math.max(b.width,b.height); c.width=b.width*k; c.height=b.height*k; c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+        g[p.id]={id:'prueba-'+Date.now(),h:'',t:tomaHora.getTime(),flags:falla?[falla]:[],mini:c.toDataURL('image/jpeg',.7)};
+        localStorage.setItem('dvic_cam_prueba',JSON.stringify(g)); };
+      b.src='data:image/jpeg;base64,'+sellar(toma,t.titulos[p.id]||p.label,tomaHora);
+    }catch(_){}
+    setTimeout(volver,900);
   }
   if(!hechos.includes(p.id)) hechos.push(p.id);
   if(soloUna){ soloUna=false; return terminarFotos(); }
@@ -354,7 +368,7 @@ function pintar(){
     else h+=`<div class="okbox">${t.todas}<div style="font-weight:500;margin-top:6px">${vista==='cerrar'?t.cerrar:t.volverTxt}</div></div>`+
       (vista==='cerrar'?'':`<button class="ok big" id="volver">${t.volver}</button>`);
     h+=`<div class="card"><p class="muted" style="margin:0 0 8px">${t.cambiar}</p><div class="lista">`+
-      PASOS.map(p=>`<div><span>${hechos.includes(p.id)?'✅':'⬜'} ${esc(t.titulos[p.id]||p.label)}</span><button data-p="${p.id}" ${listo||!pend.length?'':'disabled'}>${t.repetir}</button></div>`).join('')+'</div></div>';
+      PASOS.filter(p=>!solo||p.id===solo).map(p=>`<div><span>${hechos.includes(p.id)?'✅':'⬜'} ${esc(t.titulos[p.id]||p.label)}</span><button data-p="${p.id}" ${listo||!pend.length?'':'disabled'}>${t.repetir}</button></div>`).join('')+'</div></div>';
   }
   if(err==='CAM') h+=`<div class="card"><p id="err">${t.sinCam} ${esc(t.camErr[camErr]||'')}</p>`+
     `<p class="muted" style="margin:6px 0 12px">(${esc(camErr)})</p><button class="ok big" id="planB">${t.planB}</button></div>`;
@@ -362,7 +376,7 @@ function pintar(){
   $('cont').innerHTML=h;
   $('idioma').onclick=()=>{ L=L==='es'?'en':'es'; t=T[L]; try{ localStorage.setItem('dvic_cam_idioma',L); }catch(_){} pintar(); estadoCola(); };
   if($('otra')) $('otra').onclick=cargar;
-  if($('ir')) $('ir').onclick=()=>empezar();
+  if($('ir')) $('ir').onclick=()=>empezar(solo||undefined);
   if($('re')) $('re').onclick=reintentar;
   if($('planB')) $('planB').onclick=()=>{ nativa=true; empezar(ultimoId); };
   if($('volver')) $('volver').onclick=volver;
@@ -370,14 +384,15 @@ function pintar(){
 }
 async function cargar(){
   vista='carga'; err=''; fatal=''; pintar();
-  if(prueba){ D.tipo='PRE-TRIP'; vista='inicio'; return pintar(); }
-  try{
+  if(prueba){ D.tipo=Q.get('s')||'PRE-TRIP'; D.driver=Q.get('d')||''; D.van=Q.get('v')||''; vista='inicio'; }
+  else try{
     const d=await api({accion:'estado'});
     PASOS=(d.pasos&&d.pasos.length)?d.pasos:PASOS_PRUEBA;
     D.driver=d.driver||''; D.van=d.van||''; D.tipo=d.tipo||''; hechos=d.hechos||[];
-    vista=PASOS.every(p=>hechos.includes(p.id))?'final':'inicio';
+    vista=(!solo&&PASOS.every(p=>hechos.includes(p.id)))?'final':'inicio';
   }catch(e){ fatal=e.message; vista='fatal'; }
   pintar();
+  if(solo&&vista==='inicio'&&PASOS.some(p=>p.id===solo)) empezar(solo);   // abre directo la cámara de ese lado
 }
 cargar();
 </script></body></html>
